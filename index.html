@@ -39,4 +39,400 @@ body {
     background: transparent;
     border: none;
     cursor: pointer;
-    z-index: 
+    z-index: 2;
+    transition: left 0.2s, top 0.2s;
+    animation: wiggle 0.3s infinite alternate;
+}
+
+@keyframes wiggle {
+    from { transform: rotate(-10deg); }
+    to { transform: rotate(12deg); }
+}
+
+.head {
+    display: block;
+    position: relative;
+    width: 88px;
+    height: 83px;
+    background: #ffdc9a;
+    border: 4px solid #473025;
+    border-radius: 43% 55% 39% 52%;
+    transform: rotate(-12deg);
+}
+
+.eye1 {
+    position: absolute;
+    top: 22px;
+    left: 12px;
+    font-size: 25px;
+}
+
+.eye2 {
+    position: absolute;
+    top: 14px;
+    right: 9px;
+    font-size: 18px;
+}
+
+.mouth {
+    position: absolute;
+    top: 45px;
+    left: 27px;
+    font-size: 28px;
+}
+
+.body {
+    display: block;
+    background: #8b5cf6;
+    border-radius: 14px;
+    margin: -3px 18px 0;
+    height: 34px;
+    font-size: 21px;
+}
+
+.desk {
+    position: absolute;
+    bottom: 0;
+    left: 12%;
+    width: 76%;
+    height: 94px;
+    border: 5px solid #fbbf24;
+    border-radius: 12px 12px 0 0;
+    background: #965b31;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    font-weight: bold;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+.bar {
+    height: 18px;
+    background: #475569;
+    border-radius: 15px;
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+.fill {
+    height: 100%;
+    width: 100%;
+    background: #fb7185;
+    transition: width 0.2s;
+}
+
+button {
+    padding: 12px 18px;
+    margin: 5px;
+    background: #fde047;
+    color: #172554;
+    border: none;
+    border-radius: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:focus-visible {
+    outline: 3px solid #4ade80;
+}
+
+.status {
+    background: #ffffff20;
+    padding: 15px;
+    border-radius: 12px;
+    margin-top: 12px;
+    min-height: 45px;
+}
+
+.boss.hidden {
+    pointer-events: none;
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boss {
+        animation: none;
+        transition: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h1>🤪 도망가는 양민혁 2.0</h1>
+
+<p>도망가는 캐릭터를 클릭해서 칼퇴근하자!</p>
+
+<h3>❤️ 양민혁 HP: <span id="hp">100</span>/100</h3>
+
+<div class="bar">
+    <div class="fill" id="hpBar"></div>
+</div>
+
+<p>
+🎯 명중: <span id="hits">0</span>회
+|
+💨 회피: <span id="miss">0</span>회
+</p>
+
+<div class="arena" id="arena">
+
+    <button class="boss" id="boss" type="button" disabled>
+
+        <span class="head">
+            <span class="eye1" id="eye1">◉</span>
+            <span class="eye2" id="eye2">◔</span>
+            <span class="mouth" id="mouth">😛</span>
+        </span>
+
+        <span class="body">👔</span>
+
+    </button>
+
+    <div class="desk">
+        🪑 비밀 책상
+    </div>
+
+</div>
+
+<div class="status" id="status" aria-live="polite">
+게임 시작 버튼을 눌러주세요!
+</div>
+
+<br>
+
+<button type="button" onclick="startGame()">▶ 게임 시작</button>
+
+<button type="button" onclick="startGame()">🔄 다시 시작</button>
+
+</div>
+
+<script>
+
+let hp = 100;
+let hits = 0;
+let miss = 0;
+
+let active = false;
+let hidden = false;
+
+let moveTimer;
+let hideTimer;
+let cycleTimer;
+let faceTimer;
+
+const boss = document.getElementById("boss");
+const arena = document.getElementById("arena");
+const status = document.getElementById("status");
+
+function update() {
+
+    document.getElementById("hp").textContent = hp;
+
+    document.getElementById("hpBar").style.width = hp + "%";
+
+    document.getElementById("hits").textContent = hits;
+
+    document.getElementById("miss").textContent = miss;
+
+    boss.disabled = !active;
+    boss.classList.toggle("hidden", hidden);
+}
+
+function face(a, b, m) {
+
+    document.getElementById("eye1").textContent = a;
+
+    document.getElementById("eye2").textContent = b;
+
+    document.getElementById("mouth").textContent = m;
+}
+
+function moveBoss() {
+
+    if (!active || hidden) return;
+
+    const maxX = Math.max(0, arena.clientWidth - boss.offsetWidth - 8);
+    const maxY = Math.max(0, arena.clientHeight - 220);
+
+    boss.style.left = Math.random() * maxX + "px";
+
+    boss.style.top = Math.random() * maxY + "px";
+}
+
+function scheduleMove() {
+
+    clearTimeout(moveTimer);
+
+    if (!active || hidden) return;
+
+    const speed = Math.max(
+        260,
+        820 - (100 - hp) * 5
+    );
+
+    moveTimer = setTimeout(() => {
+
+        moveBoss();
+
+        scheduleMove();
+
+    }, speed);
+}
+
+function hideBoss() {
+
+    if (!active || hidden) return;
+
+    hidden = true;
+
+    clearTimeout(moveTimer);
+
+    boss.style.left =
+        Math.max(0, (arena.clientWidth - boss.offsetWidth) / 2) + "px";
+
+    boss.style.top =
+        (arena.clientHeight - 115) + "px";
+
+    face("◉", "◉", "🤫");
+
+    status.textContent =
+        "🪑 양민혁: 헤헤! 책상 뒤면 안 보이겠지?";
+
+    update();
+
+    hideTimer = setTimeout(() => {
+
+        if (!active) return;
+
+        hidden = false;
+
+        face("◉", "◔", "😛");
+
+        status.textContent =
+            "👀 양민혁이 다시 튀어나왔다!";
+
+        update();
+
+        moveBoss();
+
+        scheduleMove();
+
+    }, 1700);
+}
+
+function stopGame() {
+
+    active = false;
+
+    clearTimeout(moveTimer);
+    clearTimeout(hideTimer);
+    clearTimeout(faceTimer);
+    clearInterval(cycleTimer);
+
+    update();
+}
+
+function startGame() {
+
+    stopGame();
+
+    hp = 100;
+    hits = 0;
+    miss = 0;
+
+    hidden = false;
+    active = true;
+
+    face("◉", "◔", "😛");
+
+    status.textContent =
+        "🤪 양민혁: 메롱! 잡을 수 있으면 잡아봐!";
+
+    update();
+
+    moveBoss();
+
+    scheduleMove();
+
+    cycleTimer = setInterval(() => {
+
+        if (active && !hidden) {
+            hideBoss();
+        }
+
+    }, 4200);
+}
+
+boss.addEventListener("click", function() {
+
+    if (!active || hidden) return;
+
+    // 15% 확률로 회피
+    if (Math.random() < 0.15) {
+
+        miss++;
+
+        status.textContent =
+            "💨 양민혁이 엉겁결에 피했다!";
+
+        moveBoss();
+
+        update();
+
+        return;
+    }
+
+    // 공격 데미지
+    const damage =
+        10 + Math.floor(Math.random() * 11);
+
+    hp = Math.max(0, hp - damage);
+
+    hits++;
+
+    face("✕", "✕", "😵");
+
+    status.textContent =
+        "💥 " + damage +
+        " 데미지! 양민혁: 으악!";
+
+    if (hp === 0) {
+
+        stopGame();
+
+        face("×", "×", "🏳️");
+
+        status.textContent =
+            "🏆 승리! 양민혁 항복! 칼퇴근 성공! 🎉";
+
+    } else {
+
+        moveBoss();
+
+        scheduleMove();
+
+        update();
+
+        clearTimeout(faceTimer);
+
+        faceTimer = setTimeout(() => {
+
+            if (active && !hidden) {
+                face("◉", "◔", "😛");
+            }
+
+        }, 350);
+    }
+});
+
+update();
+
+</script>
+
+</body>
+</html>
